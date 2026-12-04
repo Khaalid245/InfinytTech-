@@ -21,7 +21,7 @@ const NAV_ITEMS = [
   { label: 'Portfolio', href: '/work', id: 'portfolio', sectionId: 'portfolio' },
   { label: 'About', href: '/about', id: 'about', sectionId: undefined },
   { label: 'Blog', href: '/blog', id: 'blog', sectionId: 'blog' },
-  { label: 'Contact', href: '/contact', id: 'contact', sectionId: 'contact' },
+  { label: 'Contact', href: '/contact', id: 'contact', sectionId: undefined },
 ] as const;
 
 export default function Navbar({ currentTheme, theme, onThemeToggle, onNavigate }: NavbarProps) {
@@ -143,30 +143,13 @@ export default function Navbar({ currentTheme, theme, onThemeToggle, onNavigate 
     };
   }, [isMobileMenuOpen]);
 
-  // 4. Premium Smooth Scroll Click Handler
+  // 4. Route-First Navigation Click Handler (scroll to top only when already on target route)
   const handleLinkClick = (e: React.MouseEvent<HTMLElement>, item: typeof NAV_ITEMS[number]) => {
     setActiveTab(item.id);
     onNavigate?.(item.id);
     setIsMobileMenuOpen(false);
 
-    const isHomePage = location.pathname === '/';
-    
-    if (isHomePage && item.sectionId) {
-      const element = document.getElementById(item.sectionId);
-      if (element) {
-        e.preventDefault();
-        
-        // Offset for sticky floating header dock
-        const headerOffset = isScrolled ? 90 : 120;
-        const elementPosition = element.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth',
-        });
-      }
-    } else if (location.pathname === item.href) {
+    if (location.pathname === item.href) {
       // Smooth scroll to top if already on the active page
       e.preventDefault();
       window.scrollTo({

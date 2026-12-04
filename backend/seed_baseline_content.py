@@ -10,7 +10,7 @@ Idempotent seeding script for Group 1 Baseline Content:
 import os
 import django
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.development')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
 from apps.portfolio.models import ProjectCategory, Technology, Project, ProjectMetric

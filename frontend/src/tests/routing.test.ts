@@ -56,4 +56,31 @@ describe('Public Routing, 404 Recovery & SEO Assets (Sub-Phase 2A)', () => {
     assert.strictEqual(content.includes('/admin/'), false, 'sitemap.xml must not index administrative routes');
     assert.strictEqual(content.includes('/login'), false, 'sitemap.xml must not index staff login route');
   });
+
+  it('Navbar Contact item uses route navigation without anchor-scroll interception', () => {
+    const navbarPath = path.resolve(__dirname, '../components/navigation/Navbar.tsx');
+    const navbarSource = fs.readFileSync(navbarPath, 'utf8');
+    assert.ok(
+      navbarSource.includes("{ label: 'Contact', href: '/contact', id: 'contact', sectionId: undefined }"),
+      'Contact nav item must not bind to an in-page sectionId'
+    );
+    assert.strictEqual(
+      navbarSource.includes('isHomePage && item.sectionId'),
+      false,
+      'Navbar click handler must not hijack route navigation with home anchor scrolling'
+    );
+  });
+
+  it('nginx.conf delegates /admin/* to SPA and serves /media/ and /static/ with ^~ precedence', () => {
+    const nginxPath = path.resolve(__dirname, '../../nginx.conf');
+    const nginxConf = fs.readFileSync(nginxPath, 'utf8');
+    assert.strictEqual(
+      nginxConf.includes('location /admin/'),
+      false,
+      'nginx.conf must not proxy /admin/ to Django and shadow React Admin SPA routes'
+    );
+    assert.ok(nginxConf.includes('location ^~ /api/'), 'nginx.conf must proxy /api/ with ^~ precedence');
+    assert.ok(nginxConf.includes('location ^~ /media/'), 'nginx.conf must serve /media/ with ^~ precedence');
+    assert.ok(nginxConf.includes('location ^~ /static/'), 'nginx.conf must serve /static/ with ^~ precedence');
+  });
 });

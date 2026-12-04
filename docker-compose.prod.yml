@@ -22,7 +22,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: ghcr.io/${GITHUB_REPOSITORY:-khaalid245/infinyttech-}/backend:latest
+    image: ghcr.io/${GHCR_NAMESPACE:-khaalid245/infinyttech}/backend:latest
     container_name: infinyttech-backend-prod
     restart: unless-stopped
     depends_on:
@@ -33,6 +33,12 @@ services:
       DEBUG: "False"
       SECRET_KEY: ${SECRET_KEY}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend,frontend}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost,http://127.0.0.1}
+      SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-false}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-false}
+      SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-0}
       DB_NAME: ${DB_NAME:-infinyttech_db}
       DB_USER: ${DB_USER:-infinyttech_app}
       DB_PASSWORD: ${DB_PASSWORD:-InfinytApp_2026_Secr3t!}
@@ -48,18 +54,30 @@ services:
       - infinyttech_prod_net
     expose:
       - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: ghcr.io/${GITHUB_REPOSITORY:-khaalid245/infinyttech-}/frontend:latest
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    image: ghcr.io/${GHCR_NAMESPACE:-khaalid245/infinyttech}/frontend:latest
     container_name: infinyttech-frontend-prod
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${PORT:-80}:80"
+    volumes:
+      - infinyttech_media_data:/usr/share/nginx/media:ro
+      - infinyttech_static_data:/usr/share/nginx/static:ro
     networks:
       - infinyttech_prod_net
 

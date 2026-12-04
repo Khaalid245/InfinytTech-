@@ -8,7 +8,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy application source and build
+# Copy application source and build (defaults to same-origin relative API paths behind Nginx)
+ARG VITE_API_BASE_URL=""
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 COPY . .
 RUN npm run build
 
@@ -21,8 +23,12 @@ RUN apk add --no-cache curl
 # Remove default nginx configurations and static files
 RUN rm -rf /etc/nginx/conf.d/* /usr/share/nginx/html/*
 
-# Copy custom Nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Configure runtime envsubst template and local DNS resolver for dynamic upstream resolution
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    BACKEND_UPSTREAM=http://backend:8000
+
+# Copy custom Nginx configuration template
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 # Copy compiled production assets from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html

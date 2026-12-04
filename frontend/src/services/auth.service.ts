@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:8000';
+const BASE_URL = (typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_BASE_URL : undefined) ?? 'http://localhost:8000';
 
 export interface LogoutResponse {
   /** True if the server responded with HTTP 205 (token confirmed blacklisted) */

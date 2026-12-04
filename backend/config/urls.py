@@ -3,9 +3,13 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from apps.core.views import health_check
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+
+    # Healthcheck
+    path('api/health/', health_check, name='health-check'),
 
     # API
     path('api/auth/', include('apps.accounts.urls_auth')),

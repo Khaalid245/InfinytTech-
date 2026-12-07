@@ -1,6 +1,9 @@
+import os
+import ssl
 from pathlib import Path
 from datetime import timedelta
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 # BASE_DIR points to backend/
@@ -81,6 +84,29 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
+DEFAULT_DB_SSL_CA = '/etc/ssl/certs/ca-certificates.crt'
+
+
+def build_mysql_options(db_ssl: bool, db_ssl_ca: str) -> dict:
+    """Build PyMySQL/Django MySQL OPTIONS with verified TLS when DB_SSL is enabled."""
+    options: dict = {'charset': 'utf8mb4'}
+    if db_ssl:
+        ca_path = (db_ssl_ca or '').strip()
+        if not ca_path:
+            raise ImproperlyConfigured(
+                'DB_SSL_CA must be set to a valid CA bundle path when DB_SSL is enabled.'
+            )
+        options['ssl'] = {
+            'ca': ca_path,
+            'check_hostname': True,
+            'verify_mode': ssl.CERT_REQUIRED,
+        }
+    return options
+
+
+DB_SSL = env.bool('DB_SSL', default=(os.environ.get('DJANGO_ENV') == 'production'))
+DB_SSL_CA = env('DB_SSL_CA', default=DEFAULT_DB_SSL_CA).strip()
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
@@ -89,7 +115,7 @@ DATABASES = {
         'PASSWORD': env('DB_PASSWORD', default=''),
         'HOST': env('DB_HOST', default='localhost'),
         'PORT': env('DB_PORT', default='3306'),
-        'OPTIONS': {'charset': 'utf8mb4'},
+        'OPTIONS': build_mysql_options(DB_SSL, DB_SSL_CA),
     }
 }
 

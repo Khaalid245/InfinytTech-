@@ -27,8 +27,13 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy backend application source
 COPY . /app/
 
-# Ensure runtime directories exist and belong to unprivileged user
-RUN mkdir -p /app/static /app/media /app/logs && \
+ENV DB_SSL_CA=/etc/ssl/certs/ca-certificates.crt
+
+# Verify Azure MySQL trusted root CAs are present and prepare runtime directories
+RUN test -s /etc/ssl/certs/ca-certificates.crt && \
+    test -f /etc/ssl/certs/DigiCert_Global_Root_G2.pem && \
+    test -f /etc/ssl/certs/Microsoft_RSA_Root_Certificate_Authority_2017.pem && \
+    mkdir -p /app/static /app/media /app/logs && \
     chmod +x /app/entrypoint.sh && \
     chown -R infinyt:infinyt /app
 

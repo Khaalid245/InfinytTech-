@@ -44,6 +44,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-InfinytApp_2026_Secr3t!}
       DB_HOST: mysql
       DB_PORT: 3306
+      DB_SSL: ${DB_SSL:-false}
+      DB_SSL_CA: ${DB_SSL_CA:-/etc/ssl/certs/ca-certificates.crt}
       APPLY_MIGRATIONS: "true"
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-2}

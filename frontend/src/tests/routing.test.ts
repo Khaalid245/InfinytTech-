@@ -80,6 +80,15 @@ describe('Public Routing, 404 Recovery & SEO Assets (Sub-Phase 2A)', () => {
       'nginx.conf must not proxy /admin/ to Django and shadow React Admin SPA routes'
     );
     assert.ok(nginxConf.includes('location ^~ /api/'), 'nginx.conf must proxy /api/ with ^~ precedence');
+    assert.ok(
+      nginxConf.includes('proxy_set_header Host $proxy_host;'),
+      'nginx.conf must forward upstream $proxy_host as Host so Azure Container Apps Envoy routes to internal backend'
+    );
+    assert.strictEqual(
+      nginxConf.includes('proxy_set_header Host $http_host;'),
+      false,
+      'nginx.conf must not forward incoming frontend $http_host to internal upstream'
+    );
     assert.ok(nginxConf.includes('location ^~ /media/'), 'nginx.conf must serve /media/ with ^~ precedence');
     assert.ok(nginxConf.includes('location ^~ /static/'), 'nginx.conf must serve /static/ with ^~ precedence');
   });

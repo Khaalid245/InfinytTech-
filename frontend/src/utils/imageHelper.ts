@@ -1,27 +1,35 @@
 // ─── imageHelper.ts ──────────────────────────────────────────────────────────
 // Utility to resolve relative image URLs by prepending the API base URL.
-// Handles both relative paths from Django and fully-qualified URLs.
+// Handles both relative paths from Django and fully-qualified URLs, including
+// internal container hostnames (e.g. ACA *.internal.* or Docker Compose backend).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
+const BASE_URL =
+  (typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_BASE_URL : undefined) ??
+  'http://localhost:8000';
 
-export function resolveImageUrl(url: string | null | undefined): string | undefined {
+const INTERNAL_ORIGIN_PATTERN = /^https?:\/\/(?:[^/]+\.internal\.[^/]+|backend(?::\d+)?|localhost|127\.0\.0\.1)(\/.*)$/i;
+
+export function resolveImageUrl(
+  url: string | null | undefined,
+  baseUrl: string = BASE_URL
+): string | undefined {
   if (!url) return undefined;
-  
-  let cleanedUrl = url;
-  
-  // Clean port-less localhost backend misconfigurations by rewriting to BASE_URL
-  if (cleanedUrl.startsWith('http://localhost/') && !cleanedUrl.startsWith('http://localhost:')) {
-    cleanedUrl = cleanedUrl.replace('http://localhost', BASE_URL);
-  } else if (cleanedUrl.startsWith('http://127.0.0.1/') && !cleanedUrl.startsWith('http://127.0.0.1:')) {
-    cleanedUrl = cleanedUrl.replace('http://127.0.0.1', BASE_URL);
+
+  // Rewrite internal-only backend origins (and port-less localhost) to public/configured baseUrl
+  const internalMatch = url.match(INTERNAL_ORIGIN_PATTERN);
+  if (internalMatch) {
+    const isLocalhostWithPort = /^https?:\/\/(?:localhost|127\.0\.0\.1):\d+\//i.test(url);
+    if (!isLocalhostWithPort) {
+      return `${baseUrl}${internalMatch[1]}`;
+    }
   }
 
-  if (cleanedUrl.startsWith('http://') || cleanedUrl.startsWith('https://')) {
-    return cleanedUrl;
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return url;
   }
-  
+
   // Clean slash mapping for relative URLs
-  const cleanUrl = cleanedUrl.startsWith('/') ? cleanedUrl : `/${cleanedUrl}`;
-  return `${BASE_URL}${cleanUrl}`;
+  const cleanUrl = url.startsWith('/') ? url : `/${url}`;
+  return `${baseUrl}${cleanUrl}`;
 }

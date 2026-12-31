@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { resolveImageUrl } from '../utils/imageHelper';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -91,5 +92,24 @@ describe('Public Routing, 404 Recovery & SEO Assets (Sub-Phase 2A)', () => {
     );
     assert.ok(nginxConf.includes('location ^~ /media/'), 'nginx.conf must serve /media/ with ^~ precedence');
     assert.ok(nginxConf.includes('location ^~ /static/'), 'nginx.conf must serve /static/ with ^~ precedence');
+  });
+
+  it('resolveImageUrl rewrites internal ACA and Docker Compose media URLs to same-origin paths', () => {
+    assert.strictEqual(
+      resolveImageUrl('https://infinyttech-backend.internal.greenbush-dbba4579.uaenorth.azurecontainerapps.io/media/media_library/test.png', ''),
+      '/media/media_library/test.png'
+    );
+    assert.strictEqual(
+      resolveImageUrl('http://backend:8000/media/media_library/test.png', ''),
+      '/media/media_library/test.png'
+    );
+    assert.strictEqual(
+      resolveImageUrl('/media/media_library/test.png', ''),
+      '/media/media_library/test.png'
+    );
+    assert.strictEqual(
+      resolveImageUrl('https://cdn.example.com/logo.png', ''),
+      'https://cdn.example.com/logo.png'
+    );
   });
 });

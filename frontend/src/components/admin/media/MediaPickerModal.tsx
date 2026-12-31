@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Search, Image as ImageIcon, FileText, Upload } from 'lucide-react';
+import { resolveImageUrl } from '../../../utils/imageHelper';
 import { useMediaFiles, useMediaFolders } from '../../../hooks/useMedia';
 import type { MediaFile } from '../../../services/media.service';
 import Button from '../../ui/Button';
@@ -148,7 +149,7 @@ const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                       >
                         {file.mime_type?.startsWith('image/') ? (
                           <img 
-                            src={file.file} 
+                            src={resolveImageUrl(file.file)} 
                             alt={file.alt_text || file.title}
                             className="w-full h-full object-cover bg-black/5 dark:bg-white/5"
                           />
@@ -222,7 +223,7 @@ const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                   {selectedMultiple.map(file => (
                     <div key={file.id} className="flex items-center gap-3 p-2 border border-border-primary rounded-lg bg-black/2 dark:bg-white/2">
                       {file.mime_type?.startsWith('image/') ? (
-                        <img src={file.file} alt="Preview" className="w-10 h-10 object-cover rounded" />
+                        <img src={resolveImageUrl(file.file)} alt="Preview" className="w-10 h-10 object-cover rounded" />
                       ) : (
                         <FileText className="w-10 h-10 p-2 text-secondary-text" />
                       )}
@@ -239,7 +240,7 @@ const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 <div className="aspect-video bg-black/5 dark:bg-white/5 rounded-lg overflow-hidden border border-border-primary flex items-center justify-center">
                   {selectedMedia.mime_type?.startsWith('image/') ? (
                     <img 
-                      src={selectedMedia.file} 
+                      src={resolveImageUrl(selectedMedia.file)} 
                       alt="Preview" 
                       className="w-full h-full object-contain"
                     />

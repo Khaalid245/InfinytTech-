@@ -170,7 +170,7 @@ export default function TestimonialDrawer({ isOpen, onClose, testimonial, client
       value: p.id,
       label: p.title,
       subtitle: p.category?.name || 'Uncategorized',
-      imageUrl: p.featured_image ? p.featured_image : undefined
+      imageUrl: p.featured_image ? resolveImageUrl(p.featured_image) : undefined
     }))
   ];
 
@@ -259,7 +259,7 @@ export default function TestimonialDrawer({ isOpen, onClose, testimonial, client
                   {selectedProjectFull && (
                     <div className="mt-4 p-3 bg-surface-light border border-border-primary rounded-lg flex items-center gap-4">
                       {selectedProjectFull.featured_image ? (
-                        <img src={selectedProjectFull.featured_image} alt="Project" className="w-16 h-10 object-cover rounded shadow-sm" />
+                        <img src={resolveImageUrl(selectedProjectFull.featured_image)} alt="Project" className="w-16 h-10 object-cover rounded shadow-sm" />
                       ) : (
                         <div className="w-16 h-10 bg-black/5 dark:bg-white/5 rounded flex items-center justify-center">
                           <ImageIcon className="w-4 h-4 text-secondary-text opacity-50" />

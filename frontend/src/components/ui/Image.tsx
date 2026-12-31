@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { cn } from '../../utils/cn';
+import { resolveImageUrl } from '../../utils/imageHelper';
 
 export interface ImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   wrapperClassName?: string;
@@ -19,7 +20,9 @@ export const Image: React.FC<ImageProps> = ({
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  const imageSrc = hasError && fallbackSrc ? fallbackSrc : src;
+  const resolvedSrc = resolveImageUrl(src);
+  const resolvedFallback = resolveImageUrl(fallbackSrc);
+  const imageSrc = hasError && resolvedFallback ? resolvedFallback : resolvedSrc;
 
   return (
     <div className={cn("relative overflow-hidden", wrapperClassName)}>

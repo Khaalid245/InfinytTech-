@@ -5,6 +5,7 @@ import { X, Search, RotateCcw } from 'lucide-react';
 import { useProjects, useCategories, useProjectDetail } from '../hooks/usePortfolio';
 import type { ProjectListItem } from '../types/portfolio';
 import TestimonialCard from '../components/ui/TestimonialCard';
+import { resolveImageUrl } from '../utils/imageHelper';
 
 interface PortfolioGridSectionProps {
   theme: 'dark' | 'light';
@@ -456,7 +457,7 @@ const ProjectCard: React.FC<CardProps> = ({
 
         {project.featured_image ? (
           <img
-            src={project.featured_image}
+            src={resolveImageUrl(project.featured_image)}
             alt={project.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
             loading="lazy"
@@ -690,7 +691,7 @@ const ProjectDetailModal: React.FC<ModalProps> = ({
             <div className="h-56 w-full overflow-hidden border-b relative flex-shrink-0" style={{ borderColor: borderRaw }}>
               {project.featured_image ? (
                 <>
-                  <img src={project.featured_image} alt={project.title} className="w-full h-full object-cover" />
+                  <img src={resolveImageUrl(project.featured_image)} alt={project.title} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
                 </>
               ) : (

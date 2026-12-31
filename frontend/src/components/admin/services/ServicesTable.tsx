@@ -3,6 +3,7 @@ import { Edit2, Trash2, CheckCircle, XCircle, Star, ExternalLink, Image as Image
 import type { Service } from '../../../types/services';
 import Text from '../../ui/Text';
 import { Link } from 'react-router-dom';
+import { resolveImageUrl } from '../../../utils/imageHelper';
 
 interface ServicesTableProps {
   services: Service[];
@@ -81,7 +82,7 @@ const ServicesTable: React.FC<ServicesTableProps> = ({
                     <div className="w-10 h-10 rounded-lg overflow-hidden bg-black/5 dark:bg-white/5 flex-shrink-0 flex items-center justify-center">
                       {service.featured_image ? (
                         <img 
-                          src={service.featured_image} 
+                          src={resolveImageUrl(service.featured_image)}  
                           alt={service.title} 
                           className="w-full h-full object-cover"
                           loading="lazy"

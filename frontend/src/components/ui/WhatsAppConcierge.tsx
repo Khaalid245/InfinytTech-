@@ -1,13 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
+  ArrowRight,
   ArrowUpRight,
+  Bot,
   MessageCircle,
+  RotateCcw,
   Send,
   Sparkles,
   X,
 } from 'lucide-react';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
+import { useServices } from '../../hooks/useServices';
+import { useProjects } from '../../hooks/usePortfolio';
 import { cn } from '../../utils/cn';
 import {
   buildWhatsAppUrl,
@@ -34,15 +40,24 @@ const WhatsAppIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+interface ChatEntry {
+  id: string;
+  question: string;
+  reply: ConciergeAiReply;
+}
+
 export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
   theme = 'dark',
 }) => {
+  const navigate = useNavigate();
   const { data: settings } = useSiteSettings();
+  const { data: servicesData } = useServices({ page_size: 10 });
+  const { data: projectsData } = useProjects({ page_size: 10 });
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'whatsapp' | 'ai'>('whatsapp');
   const [aiInput, setAiInput] = useState('');
-  const [lastQuestion, setLastQuestion] = useState<string | null>(null);
-  const [aiReply, setAiReply] = useState<ConciergeAiReply | null>(null);
+  const [chatHistory, setChatHistory] = useState<ChatEntry[]>([]);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const isDark = theme === 'dark';
 
@@ -62,23 +77,57 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [chatHistory]);
+
   if (!defaultUrl) return null;
 
   const companyName = settings?.company_name || 'InfinytTech';
+  const latestQuestion =
+    chatHistory.length > 0
+      ? chatHistory[chatHistory.length - 1].question
+      : null;
 
   const handleAskAi = (questionText: string) => {
     const trimmed = questionText.trim();
     if (!trimmed) return;
-    setLastQuestion(trimmed);
-    setAiReply(getConciergeAiReply(trimmed));
     setAiInput('');
+    const reply = getConciergeAiReply(trimmed, {
+      companyName,
+      email: settings?.primary_email || undefined,
+      serviceNames: servicesData?.results?.map((s) => s.title) ?? [],
+      projectTitles: projectsData?.results?.map((p) => p.title) ?? [],
+    });
+    setChatHistory((prev) => [
+      ...prev.slice(-4),
+      { id: `${Date.now()}`, question: trimmed, reply },
+    ]);
+  };
+
+  const handleClearChat = () => {
+    setChatHistory([]);
+  };
+
+  const handleNavigateAction = (action: 'scope' | 'work') => {
+    setIsOpen(false);
+    if (action === 'scope') {
+      const el = document.getElementById('scope-estimator');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        navigate('/services#scope-estimator');
+      }
+      return;
+    }
+    navigate('/work');
   };
 
   const handoffWhatsAppUrl =
     buildWhatsAppUrl(
       activeWhatsApp,
-      lastQuestion
-        ? `Hi ${companyName}! I asked your site assistant: "${lastQuestion}" and would like to chat more.`
+      latestQuestion
+        ? `Hi ${companyName}! I asked your site assistant: "${latestQuestion}" and would like to chat more.`
         : undefined
     ) || defaultUrl;
 
@@ -235,6 +284,22 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
             </div>
           ) : (
             <div className="p-4 space-y-3">
+              {/* Quick Prompts */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-secondary-text">
+                  Quick Topics
+                </span>
+                {chatHistory.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearChat}
+                    className="inline-flex items-center gap-1 text-[10px] font-medium text-secondary-text hover:text-primary-text cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Clear
+                  </button>
+                )}
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {CONCIERGE_QUICK_QUESTIONS.map((q) => (
                   <button
@@ -242,7 +307,7 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
                     type="button"
                     onClick={() => handleAskAi(q)}
                     className={cn(
-                      'text-[11px] font-medium px-2.5 py-1.5 rounded-lg border transition-colors text-left cursor-pointer',
+                      'text-[11px] font-medium px-2.5 py-1 rounded-lg border transition-colors text-left cursor-pointer',
                       isDark
                         ? 'bg-[#0B0D0F] border-[#23262D] text-slate-300 hover:border-amber-500/60 hover:text-amber-400'
                         : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-500 hover:text-amber-700'
@@ -253,48 +318,109 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
                 ))}
               </div>
 
-              {aiReply ? (
-                <motion.div
-                  key={lastQuestion}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className={cn(
-                    'p-3 rounded-xl border space-y-2 text-xs',
-                    isDark
-                      ? 'bg-[#181B20] border-[#23262D] text-slate-200'
-                      : 'bg-slate-50 border-slate-200 text-slate-700'
-                  )}
-                >
-                  {lastQuestion && (
-                    <p className="text-[11px] font-semibold text-amber-500">
-                      You: {lastQuestion}
-                    </p>
-                  )}
-                  <p className="leading-relaxed">{aiReply.answer}</p>
-                  <a
-                    href={handoffWhatsAppUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-500 hover:text-emerald-400 pt-1"
+              {/* Conversation Thread */}
+              <div className="max-h-[210px] overflow-y-auto space-y-2.5 pr-0.5">
+                {chatHistory.length === 0 ? (
+                  <div
+                    className={cn(
+                      'p-3 rounded-xl text-xs leading-relaxed border flex items-start gap-2.5',
+                      isDark
+                        ? 'bg-[#181B20] border-[#23262D] text-slate-300'
+                        : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                    )}
                   >
-                    Continue on WhatsApp
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-                </motion.div>
-              ) : (
-                <div
-                  className={cn(
-                    'p-3 rounded-xl text-xs leading-relaxed border',
-                    isDark
-                      ? 'bg-[#181B20] border-[#23262D] text-slate-300'
-                      : 'bg-slate-50 border-slate-200/80 text-slate-600'
-                  )}
-                >
-                  Tap a quick question above or type your own to get an instant
-                  answer about {companyName}.
-                </div>
-              )}
+                    <div className="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center shrink-0 mt-0.5">
+                      <Bot className="w-3.5 h-3.5" />
+                    </div>
+                    <p>
+                      Hi! I&apos;m the {companyName} Assistant. Ask about our
+                      services, MVP timelines, case studies, or cloud &amp; AI
+                      capabilities.
+                    </p>
+                  </div>
+                ) : (
+                  chatHistory.map((entry) => (
+                    <motion.div
+                      key={entry.id}
+                      initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-2"
+                    >
+                      {/* User Bubble */}
+                      <div className="flex justify-end">
+                        <span className="inline-block max-w-[85%] px-3 py-1.5 rounded-xl rounded-br-sm bg-amber-500 text-black text-xs font-medium">
+                          {entry.question}
+                        </span>
+                      </div>
+
+                      {/* Assistant Bubble */}
+                      <div
+                        className={cn(
+                          'p-3 rounded-xl rounded-bl-sm border space-y-2 text-xs',
+                          isDark
+                            ? 'bg-[#181B20] border-[#23262D] text-slate-200'
+                            : 'bg-slate-50 border-slate-200 text-slate-700'
+                        )}
+                      >
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-500">
+                          <Bot className="w-3 h-3" />
+                          {companyName} AI
+                        </div>
+                        <p className="leading-relaxed">{entry.reply.answer}</p>
+                        {entry.reply.recommendedStack &&
+                          entry.reply.recommendedStack.length > 0 && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {entry.reply.recommendedStack.map((tech) => (
+                                <span
+                                  key={tech}
+                                  className={cn(
+                                    'text-[10px] px-2 py-0.5 rounded border',
+                                    isDark
+                                      ? 'bg-[#0B0D0F] border-[#262A33] text-slate-300'
+                                      : 'bg-white border-slate-200 text-slate-700'
+                                  )}
+                                >
+                                  {tech}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          {entry.reply.suggestedAction !== 'whatsapp' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleNavigateAction(
+                                  entry.reply.suggestedAction === 'work'
+                                    ? 'work'
+                                    : 'scope'
+                                )
+                              }
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-500 hover:text-amber-400 cursor-pointer"
+                            >
+                              {entry.reply.suggestedAction === 'work'
+                                ? 'View Case Studies'
+                                : 'Open Scope Estimator'}
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          )}
+                          <a
+                            href={handoffWhatsAppUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-500 hover:text-emerald-400"
+                          >
+                            Continue on WhatsApp
+                            <ArrowUpRight className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))
+                )}
+                <div ref={chatEndRef} />
+              </div>
 
               <form
                 onSubmit={(e) => {
@@ -317,8 +443,9 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
                 />
                 <button
                   type="submit"
+                  disabled={!aiInput.trim()}
                   aria-label="Send question"
-                  className="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black transition-colors cursor-pointer shrink-0"
+                  className="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black transition-colors cursor-pointer shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>

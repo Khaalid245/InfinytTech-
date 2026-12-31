@@ -1,77 +1,187 @@
+import {
+  calculateScopeEstimate,
+  type FeatureOption,
+  type ProjectTypeOption,
+} from '../data/scopeEstimator.ts';
+
+export interface ConciergeAiContext {
+  companyName?: string;
+  email?: string;
+  serviceNames?: string[];
+  projectTitles?: string[];
+}
+
 export interface ConciergeAiReply {
   answer: string;
-  suggestedAction: 'scope' | 'whatsapp';
+  suggestedAction: 'scope' | 'whatsapp' | 'work';
+  recommendedStack?: string[];
+  timelineLabel?: string;
 }
 
 export const CONCIERGE_QUICK_QUESTIONS: readonly string[] = [
-  'What do you build?',
+  'What does InfinytTech build?',
   'How fast can we launch an MVP?',
   'Do you build AI & Mobile apps?',
+  'Can I see your recent work?',
 ];
 
-const RULES: Array<{
-  keywords: string[];
-  reply: ConciergeAiReply;
-}> = [
-  {
-    keywords: ['mvp', 'fast', 'timeline', 'long', 'weeks', 'time', 'launch'],
-    reply: {
-      answer:
-        'Most Rapid MVPs launch in 4–8 weeks depending on features like auth, payments, or AI. Try our Interactive Scope Estimator on the page to preview your exact roadmap!',
-      suggestedAction: 'scope',
-    },
-  },
-  {
-    keywords: ['ai', 'bot', 'chatbot', 'llm', 'automation', 'mobile', 'flutter', 'ios', 'android', 'app'],
-    reply: {
-      answer:
-        'Yes! We build cross-platform Mobile Apps (Flutter/iOS/Android) as well as practical AI solutions like smart assistants, RAG search, and workflow automation using Python, Django, and React.',
-      suggestedAction: 'whatsapp',
-    },
-  },
-  {
-    keywords: ['build', 'service', 'do', 'offer', 'website', 'web', 'ecommerce', 'saas', 'stack'],
-    reply: {
-      answer:
-        'InfinytTech engineers custom Web Platforms, Enterprise SaaS, E-Commerce Stores, Mobile Apps, and AI/Cloud systems (React, TypeScript, Django, MySQL, and Azure).',
-      suggestedAction: 'scope',
-    },
-  },
-  {
-    keywords: ['price', 'cost', 'budget', 'quote', 'how much'],
-    reply: {
-      answer:
-        'Every project is scoped to your exact goals and launch speed. Share your idea with us on WhatsApp or via the Scope Estimator and we will prepare a clear proposal.',
-      suggestedAction: 'whatsapp',
-    },
-  },
-];
+function hasWord(text: string, words: readonly string[]): boolean {
+  return words.some((kw) =>
+    new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(
+      text
+    )
+  );
+}
 
-export function getConciergeAiReply(rawQuestion: string): ConciergeAiReply {
+function detectProjectRecommendation(
+  q: string
+): {
+  typeId: ProjectTypeOption['id'];
+  features: FeatureOption['id'][];
+  speed: 'mvp' | 'full-scale';
+} | null {
+  const isIdeaPrompt = hasWord(q, [
+    'build',
+    'create',
+    'need',
+    'want',
+    'looking for',
+    'develop',
+    'platform',
+    'portal',
+    'store',
+    'ecommerce',
+    'pharmacy',
+    'delivery',
+    'chatbot',
+    'saas',
+    'mobile',
+  ]);
+  if (!isIdeaPrompt) return null;
+
+  let typeId: ProjectTypeOption['id'] = 'web-app';
+  if (hasWord(q, ['mobile', 'flutter', 'ios', 'android', 'delivery'])) {
+    typeId = 'mobile-app';
+  } else if (hasWord(q, ['ecommerce', 'store', 'shop', 'pharmacy', 'checkout'])) {
+    typeId = 'ecommerce';
+  } else if (hasWord(q, ['ai', 'chatbot', 'llm', 'rag', 'automation'])) {
+    typeId = 'ai-automation';
+  }
+
+  const features: FeatureOption['id'][] = [];
+  if (hasWord(q, ['login', 'auth', 'accounts', 'users', 'roles'])) {
+    features.push('auth');
+  }
+  if (hasWord(q, ['payment', 'payments', 'stripe', 'checkout', 'billing'])) {
+    features.push('payments');
+  }
+  if (hasWord(q, ['admin', 'cms', 'dashboard', 'manage'])) {
+    features.push('admin-cms');
+  }
+  if (hasWord(q, ['ai', 'chat', 'chatbot', 'search'])) {
+    features.push('ai-assistant');
+  }
+  if (hasWord(q, ['analytics', 'reports', 'metrics'])) {
+    features.push('analytics');
+  }
+  if (hasWord(q, ['api', 'integration', 'integrations', 'webhook'])) {
+    features.push('integrations');
+  }
+
+  const speed = hasWord(q, ['enterprise', 'scale', 'full']) ? 'full-scale' : 'mvp';
+  return { typeId, features, speed };
+}
+
+export function getConciergeAiReply(
+  rawQuestion: string,
+  context: ConciergeAiContext = {}
+): ConciergeAiReply {
   const q = rawQuestion.trim().toLowerCase();
+  const company = context.companyName || 'InfinytTech';
+
   if (!q) {
     return {
-      answer:
-        'Ask anything about what we build, MVP timelines, or our tech stack — or connect with us directly on WhatsApp!',
+      answer: `Ask ${company} about our services, MVP timelines, recent case studies, or describe your project idea for an instant architecture recommendation.`,
       suggestedAction: 'whatsapp',
     };
   }
 
-  for (const rule of RULES) {
-    if (
-      rule.keywords.some((kw) =>
-        new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(
-          q
-        )
-      )
-    ) {
-      return rule.reply;
-    }
+  // 1. Portfolio / Case Studies (grounded in live CMS projects when available)
+  if (hasWord(q, ['work', 'portfolio', 'case', 'project', 'projects', 'examples', 'clients'])) {
+    const liveProjects = context.projectTitles?.filter(Boolean).slice(0, 3) ?? [];
+    const projectList =
+      liveProjects.length > 0
+        ? `Featured live work includes ${liveProjects.join(', ')}.`
+        : 'Featured work includes N3LEFA Online Pharmacy, Enterprise SaaS Financial Gateway ($14M+ settled), and AI Customer Support.';
+    return {
+      answer: `${projectList} You can inspect full case studies in our Portfolio or scope a similar build.`,
+      suggestedAction: 'work',
+    };
+  }
+
+  // 2. MVP & Timeline
+  if (hasWord(q, ['mvp', 'fast', 'timeline', 'long', 'weeks', 'time', 'launch', 'deadline'])) {
+    return {
+      answer:
+        'Most Rapid MVPs launch in 4–8 weeks, while full-scale platforms run 8–14 weeks in transparent weekly milestones. Use our Scope Estimator to preview your roadmap.',
+      suggestedAction: 'scope',
+    };
+  }
+
+  // 3. Pricing / Budget
+  if (hasWord(q, ['price', 'cost', 'budget', 'quote', 'how much', 'pricing'])) {
+    return {
+      answer:
+        'Every engagement is scoped to your exact goals—either a Focused MVP Sprint or a Full-Cycle Engineering Pod. Message us on WhatsApp for a tailored proposal.',
+      suggestedAction: 'whatsapp',
+    };
+  }
+
+  // 4. Security / Cloud / Support
+  if (hasWord(q, ['security', 'cloud', 'azure', 'aws', 'devops', 'support', 'maintenance', 'scale'])) {
+    return {
+      answer:
+        'All systems ship with TLS encryption, role-based access control, automated CI/CD, and Azure/AWS cloud deployment, backed by ongoing post-launch support.',
+      suggestedAction: 'whatsapp',
+    };
+  }
+
+  // 5. Contact / Availability (grounded in live email when available)
+  if (hasWord(q, ['book', 'call', 'meeting', 'contact', 'email', 'hello', 'hi', 'hey'])) {
+    const emailNote = context.email ? ` or email ${context.email}` : '';
+    return {
+      answer: `We are accepting Q1 2027 projects with 2 studio slots open. Start a WhatsApp chat right away${emailNote}.`,
+      suggestedAction: 'whatsapp',
+    };
+  }
+
+  // 6. General Services Overview ("What does InfinytTech build?")
+  if (hasWord(q, ['what', 'offer', 'services', 'service', 'stack']) && !hasWord(q, ['payment', 'delivery', 'pharmacy', 'chatbot'])) {
+    const liveServices = context.serviceNames?.filter(Boolean).slice(0, 4) ?? [];
+    const servicesLine =
+      liveServices.length > 0
+        ? `Core capabilities include ${liveServices.join(', ')}.`
+        : `${company} builds Web Platforms, Mobile Apps, E-Commerce Stores, and AI/Cloud systems (React, TypeScript, Django, MySQL, Azure).`;
+    return {
+      answer: servicesLine,
+      suggestedAction: 'scope',
+    };
+  }
+
+  // 7. Project Idea -> Real Architecture & Timeline Recommendation
+  const rec = detectProjectRecommendation(q);
+  if (rec) {
+    const estimate = calculateScopeEstimate(rec.typeId, rec.features, rec.speed);
+    return {
+      answer: `Recommended setup: ${estimate.projectType.label} (${estimate.timelineLabel}, ${estimate.speed.label}). We can tailor this exact stack in our Scope Estimator or discuss it on WhatsApp.`,
+      suggestedAction: 'scope',
+      recommendedStack: estimate.recommendedStack.slice(0, 5),
+      timelineLabel: estimate.timelineLabel,
+    };
   }
 
   return {
-    answer:
-      'Great question! We specialize in custom Web, Mobile, Cloud, and AI engineering. Chat with our team on WhatsApp so we can give you a tailored answer right away.',
+    answer: `Our engineering leadership can recommend the right architecture and timeline for your goals—let's continue directly on WhatsApp.`,
     suggestedAction: 'whatsapp',
   };
 }

@@ -7,7 +7,7 @@ import {
 
 describe('Concierge Simple AI Helper', () => {
   it('provides non-empty quick questions', () => {
-    assert.equal(CONCIERGE_QUICK_QUESTIONS.length, 3);
+    assert.equal(CONCIERGE_QUICK_QUESTIONS.length, 4);
     for (const q of CONCIERGE_QUICK_QUESTIONS) {
       assert.ok(q.length > 0);
     }
@@ -19,10 +19,30 @@ describe('Concierge Simple AI Helper', () => {
     assert.equal(res.suggestedAction, 'scope');
   });
 
-  it('answers AI and Mobile questions accurately', () => {
-    const res = getConciergeAiReply('Do you build AI & Mobile apps?');
-    assert.match(res.answer, /Mobile Apps/i);
-    assert.match(res.answer, /AI/i);
+  it('grounds portfolio answers in live CMS project titles when provided', () => {
+    const res = getConciergeAiReply('Can I see your recent work?', {
+      projectTitles: ['N3LEFA – Online Pharmacy & Store', 'FinTech Gateway'],
+    });
+    assert.match(res.answer, /N3LEFA/);
+    assert.equal(res.suggestedAction, 'work');
+  });
+
+  it('grounds service overview in live CMS services when provided', () => {
+    const res = getConciergeAiReply('What does InfinytTech offer?', {
+      serviceNames: ['Cloud Architecture', 'AI Engineering'],
+    });
+    assert.match(res.answer, /Cloud Architecture/);
+    assert.equal(res.suggestedAction, 'scope');
+  });
+
+  it('generates architecture & timeline recommendations for custom project ideas', () => {
+    const res = getConciergeAiReply(
+      'I want to build a pharmacy store with online payments and admin dashboard'
+    );
+    assert.equal(res.suggestedAction, 'scope');
+    assert.ok(res.timelineLabel);
+    assert.ok(res.recommendedStack && res.recommendedStack.length > 0);
+    assert.match(res.answer, /E-Commerce Store/i);
   });
 
   it('handles unknown or empty input gracefully with WhatsApp handoff', () => {

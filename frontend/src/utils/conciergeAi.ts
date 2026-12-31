@@ -156,7 +156,11 @@ export function getConciergeAiReply(
   }
 
   // 6. General Services Overview ("What does InfinytTech build?")
-  if (hasWord(q, ['what', 'offer', 'services', 'service', 'stack']) && !hasWord(q, ['payment', 'delivery', 'pharmacy', 'chatbot'])) {
+  if (
+    (hasWord(q, ['offer', 'services', 'service', 'stack', 'capabilities']) ||
+      /what\s+(do\s+you|does\s+\w+)\s+(build|do|offer)/i.test(q)) &&
+    !hasWord(q, ['payment', 'delivery', 'pharmacy', 'chatbot'])
+  ) {
     const liveServices = context.serviceNames?.filter(Boolean).slice(0, 4) ?? [];
     const servicesLine =
       liveServices.length > 0
@@ -165,6 +169,14 @@ export function getConciergeAiReply(
     return {
       answer: servicesLine,
       suggestedAction: 'scope',
+    };
+  }
+
+  // 6b. About InfinytTech / Team
+  if (hasWord(q, ['who', 'about', 'company', 'team', 'infinyttech', 'studio'])) {
+    return {
+      answer: `${company} is a software engineering studio building custom Web Platforms, Mobile Apps, E-Commerce, and AI/Cloud systems—focused on fast, reliable business outcomes.`,
+      suggestedAction: 'work',
     };
   }
 
@@ -181,7 +193,7 @@ export function getConciergeAiReply(
   }
 
   return {
-    answer: `Our engineering leadership can recommend the right architecture and timeline for your goals—let's continue directly on WhatsApp.`,
+    answer: `I'm the ${company} Assistant—I can help with our services, MVP timelines, case studies, or scoping a project. For anything else, feel free to chat with our team directly on WhatsApp.`,
     suggestedAction: 'whatsapp',
   };
 }

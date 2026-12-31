@@ -49,6 +49,10 @@ describe('Concierge Simple AI Helper', () => {
     const emptyRes = getConciergeAiReply('   ');
     assert.equal(emptyRes.suggestedAction, 'whatsapp');
 
+    const weatherRes = getConciergeAiReply('What is the weather today?');
+    assert.equal(weatherRes.suggestedAction, 'whatsapp');
+    assert.match(weatherRes.answer, /WhatsApp/i);
+
     const unknownRes = getConciergeAiReply('Can we partner in Dubai?');
     assert.equal(unknownRes.suggestedAction, 'whatsapp');
     assert.match(unknownRes.answer, /WhatsApp/i);

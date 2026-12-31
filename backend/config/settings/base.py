@@ -139,6 +139,9 @@ STATIC_ROOT = BASE_DIR / 'static'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+# Azure Files CIFS mounts are owned by uid=0 (forceuid); os.chmod() by non-root uid=1000 fails with EPERM.
+FILE_UPLOAD_PERMISSIONS = None
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = None
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

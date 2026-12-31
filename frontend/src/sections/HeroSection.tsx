@@ -6,6 +6,7 @@ import { Image } from '../components/ui/Image';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import { useProjects } from '../hooks/usePortfolio';
 import { resolveImageUrl } from '../utils/imageHelper';
+import { getAvailabilityStatus } from '../utils/availabilityPulse';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 interface HeroSectionProps {
@@ -95,6 +96,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme }) => {
   const [progressKey, setProgressKey] = useState(0);
   const { data: settings } = useSiteSettings();
   const { data: projectsPage } = useProjects({ featured: true, page_size: 6 });
+  const availability = useMemo(() => getAvailabilityStatus(), []);
 
   // Map backend database projects or fallback to curated list
   const displayProjects: FeaturedProject[] = useMemo(() => {
@@ -180,15 +182,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ theme }) => {
           ══════════════════════════════════════════════════════════ */}
           <div className="flex flex-col gap-7 max-w-2xl">
 
-            {/* Badge */}
+            {/* Live Availability Pulse Badge */}
             <div className={cn('self-start opacity-0 translate-y-2 transition-all duration-600', mounted && 'opacity-100 translate-y-0 animate-fade-in-up delay-75')}>
-              <span
-                className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.18em] border"
+              <a
+                href="#scope-estimator"
+                className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.16em] border transition-transform duration-200 hover:scale-[1.02]"
                 style={{ borderColor: border, color: accent, background: isDark ? 'rgba(18,20,23,0.9)' : 'rgba(255,251,235,0.9)' }}
               >
-                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: accent }} />
-                Software Engineering For Growing Businesses
-              </span>
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                {availability.badgeText}
+              </a>
             </div>
 
             {/* Headline */}

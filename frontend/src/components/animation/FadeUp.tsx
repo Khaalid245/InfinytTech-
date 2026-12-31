@@ -12,16 +12,16 @@ export interface FadeUpProps {
 export const FadeUp: React.FC<FadeUpProps> = ({
   children,
   delay = 0,
-  duration = 0.5,
+  duration = 0.45,
   className = '',
-  viewportAmount = 0.2,
+  viewportAmount = 0.12,
 }) => {
   const prefersReducedMotion = useReducedMotion();
 
   const variants = {
     hidden: { 
       opacity: 0, 
-      y: prefersReducedMotion ? 0 : 30 
+      y: prefersReducedMotion ? 0 : 18 
     },
     visible: { 
       opacity: 1, 

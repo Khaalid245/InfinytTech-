@@ -1,0 +1,192 @@
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, MessageCircle, X } from 'lucide-react';
+import { useSiteSettings } from '../../hooks/useSiteSettings';
+import { cn } from '../../utils/cn';
+import {
+  buildWhatsAppUrl,
+  WHATSAPP_QUICK_TOPICS,
+} from '../../utils/whatsappHelper';
+
+interface WhatsAppConciergeProps {
+  theme?: 'dark' | 'light';
+}
+
+const WhatsAppIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.9 11.9 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42ZM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.73.98.99-3.64-.24-.37a9.88 9.88 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z" />
+  </svg>
+);
+
+export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
+  theme = 'dark',
+}) => {
+  const { data: settings } = useSiteSettings();
+  const [isOpen, setIsOpen] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+  const isDark = theme === 'dark';
+
+  const activeWhatsApp = settings?.whatsapp || '+252 633221392';
+
+  const defaultUrl = buildWhatsAppUrl(
+    activeWhatsApp,
+    "Hi InfinytTech! I'm visiting your website and would love to connect."
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
+  if (!defaultUrl) return null;
+
+  const companyName = settings?.company_name || 'InfinytTech';
+
+  return (
+    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+      {/* Mini Customer Care Card */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            role="dialog"
+            aria-label="WhatsApp Customer Care"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            style={{ transformOrigin: 'bottom right' }}
+            className={cn(
+              'w-[310px] sm:w-[340px] rounded-2xl border overflow-hidden shadow-2xl',
+              isDark
+                ? 'bg-[#121417] border-[#262A33] shadow-black/60'
+                : 'bg-white border-slate-200 shadow-slate-300/60'
+            )}
+          >
+          {/* Card Header */}
+          <div className="bg-emerald-600 text-white px-4 py-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+                <WhatsAppIcon className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold leading-tight">
+                  {companyName} Care
+                </p>
+                <p className="text-[11px] text-emerald-100 flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-200 animate-pulse" />
+                  Let&apos;s connect on WhatsApp
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close WhatsApp chat card"
+              className="p-1 rounded-lg hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Card Body */}
+          <div className="p-4 space-y-3">
+            <div
+              className={cn(
+                'p-3 rounded-xl text-xs leading-relaxed border',
+                isDark
+                  ? 'bg-[#181B20] border-[#23262D] text-slate-300'
+                  : 'bg-slate-50 border-slate-200/80 text-slate-600'
+              )}
+            >
+              Hi there! Have a project idea or need a quick answer? Pick a topic
+              below to chat directly with our team.
+            </div>
+
+            <div className="space-y-1.5">
+              {WHATSAPP_QUICK_TOPICS.map((topic, idx) => {
+                const topicUrl = buildWhatsAppUrl(
+                  activeWhatsApp,
+                  topic.message
+                );
+                if (!topicUrl) return null;
+                return (
+                  <motion.a
+                    key={topic.id}
+                    href={topicUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: prefersReducedMotion ? 0 : idx * 0.045, duration: 0.2 }}
+                    whileHover={prefersReducedMotion ? undefined : { x: 2 }}
+                    className={cn(
+                      'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-colors',
+                      isDark
+                        ? 'bg-[#0B0D0F] border-[#23262D] text-slate-200 hover:border-emerald-500/60 hover:text-emerald-400'
+                        : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500 hover:text-emerald-700'
+                    )}
+                  >
+                    <span className="flex items-center gap-2">
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      {topic.label}
+                    </span>
+                    <ArrowUpRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                  </motion.a>
+                );
+              })}
+            </div>
+
+            <a
+              href={defaultUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
+            >
+              <WhatsAppIcon className="w-4 h-4" />
+              Chat on WhatsApp
+            </a>
+          </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Launcher Pill */}
+      <motion.button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-label="Open WhatsApp customer care"
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.92 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 24, delay: 0.2 }}
+        whileHover={prefersReducedMotion ? undefined : { scale: 1.04, y: -2 }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
+        className={cn(
+          'group inline-flex items-center gap-2.5 px-4 py-3 rounded-full border shadow-xl transition-colors duration-200 cursor-pointer',
+          isDark
+            ? 'bg-[#121417]/95 border-[#2A2F3A] text-white shadow-black/50 hover:border-emerald-500/60'
+            : 'bg-white/95 border-slate-200 text-slate-900 shadow-slate-300/60 hover:border-emerald-500'
+        )}
+      >
+        <span className="relative flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500 text-white shrink-0">
+          <WhatsAppIcon className="w-4 h-4" />
+          <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#121417] animate-pulse" />
+        </span>
+        <span className="text-xs font-semibold tracking-wide pr-0.5 hidden sm:inline">
+          Let&apos;s Connect
+        </span>
+      </motion.button>
+    </div>
+  );
+};
+
+export default WhatsAppConcierge;

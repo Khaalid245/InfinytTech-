@@ -4,6 +4,7 @@ import IndustriesSection from '../sections/IndustriesSection';
 import WorkflowTimeline from '../sections/WorkflowTimeline';
 import WhyInfinytTechSection from '../sections/WhyInfinytTechSection';
 import ServicesFaqSection from '../sections/ServicesFaqSection';
+import ScopeEstimatorSection from '../sections/ScopeEstimatorSection';
 import InteractiveCtaSection from '../sections/InteractiveCtaSection';
 import { SchemaOrg } from '../components/seo/SchemaOrg';
 import Breadcrumb from '../components/ui/Breadcrumb';
@@ -73,12 +74,15 @@ export default function ServicesPage({ theme }: ServicesPageProps) {
         <WhyInfinytTechSection theme={theme} />
       </div>
 
-      {/* 6. Frequently Asked Questions */}
+      {/* 6. Interactive Scope Estimator */}
+      <ScopeEstimatorSection theme={theme} />
+
+      {/* 7. Frequently Asked Questions */}
       <div id="faq">
         <ServicesFaqSection theme={theme} />
       </div>
 
-      {/* 7. Final Call To Action */}
+      {/* 8. Final Call To Action */}
       <InteractiveCtaSection theme={theme} />
     </div>
   );

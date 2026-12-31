@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Check, Mail, Phone, MapPin, MessageSquare, Map, Share2 } from 'lucide-react';
 import { Container } from '../components/layout/Container';
 import { Section } from '../components/layout/Section';
@@ -15,6 +15,11 @@ import { submitLead } from '../services/leads.service';
 import { useSiteSettings } from '../hooks/useSiteSettings';
 import { SocialLinks } from '../components/ui/SocialLinks';
 import { checkContactAntiSpam, validateContactForm } from '../utils/contactValidation';
+import {
+  SCOPE_PREFILL_EVENT,
+  SCOPE_PREFILL_STORAGE_KEY,
+  type ScopePrefillPayload,
+} from './ScopeEstimatorSection';
 
 export interface OfficeLocation {
   city: string;
@@ -62,6 +67,43 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState('');
   const lastSubmitTimeRef = useRef<number>(0);
+
+  useEffect(() => {
+    const applyPrefill = (payload: ScopePrefillPayload | null) => {
+      if (!payload) return;
+      setIsSubmitted(false);
+      setFormData((prev) => ({
+        ...prev,
+        service: payload.service || prev.service,
+        message: payload.message || prev.message,
+      }));
+    };
+
+    try {
+      const raw = sessionStorage.getItem(SCOPE_PREFILL_STORAGE_KEY);
+      if (raw) {
+        applyPrefill(JSON.parse(raw) as ScopePrefillPayload);
+        sessionStorage.removeItem(SCOPE_PREFILL_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore invalid or unavailable sessionStorage
+    }
+
+    const handleScopeEvent = (e: Event) => {
+      const customEvent = e as CustomEvent<ScopePrefillPayload>;
+      applyPrefill(customEvent.detail);
+      try {
+        sessionStorage.removeItem(SCOPE_PREFILL_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    window.addEventListener(SCOPE_PREFILL_EVENT, handleScopeEvent);
+    return () => {
+      window.removeEventListener(SCOPE_PREFILL_EVENT, handleScopeEvent);
+    };
+  }, []);
 
   const serviceOptions = [
     { value: 'design', label: 'Product & Experience Design' },

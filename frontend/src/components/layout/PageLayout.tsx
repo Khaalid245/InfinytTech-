@@ -1,9 +1,15 @@
 import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Wrench } from 'lucide-react';
 import Navbar from '../navigation/Navbar';
 import Footer from '../navigation/Footer';
 import BookingModal from '../ui/BookingModal';
+import WhatsAppConcierge from '../ui/WhatsAppConcierge';
+import {
+  ScrollProgressBar,
+  BackToTopButton,
+} from '../ui/SiteMotionChrome';
 import { MaintenanceScreen } from '../common/MaintenanceScreen';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
@@ -24,6 +30,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, theme, onTheme
   const isMaintenanceMode = Boolean(settings?.maintenance_mode);
   const isLoginPage = pathname === '/login';
   const showMaintenance = isMaintenanceMode && !isAdmin && !isLoginPage;
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -36,6 +43,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, theme, onTheme
 
   return (
     <div className="flex flex-col min-h-screen bg-primary-bg select-text">
+      <ScrollProgressBar />
       {isMaintenanceMode && isAdmin && (
         <div
           role="status"
@@ -50,11 +58,20 @@ export const PageLayout: React.FC<PageLayoutProps> = ({ children, theme, onTheme
         {showMaintenance ? (
           <MaintenanceScreen theme={theme} settings={settings} />
         ) : (
-          children
+          <motion.div
+            key={pathname}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
         )}
       </main>
       {!showMaintenance && <Footer />}
       {!showMaintenance && <BookingModal theme={theme} />}
+      {!showMaintenance && <BackToTopButton theme={theme} />}
+      {!showMaintenance && <WhatsAppConcierge theme={theme} />}
     </div>
   );
 };

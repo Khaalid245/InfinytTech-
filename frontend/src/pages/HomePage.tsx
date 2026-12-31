@@ -20,6 +20,7 @@ import TestimonialSection from '../sections/TestimonialSection';
 import { BusinessStatisticsSection } from '../sections/BusinessStatisticsSection';
 import ClientLogosSection from '../sections/ClientLogosSection';
 import InteractiveCtaSection from '../sections/InteractiveCtaSection';
+import ScopeEstimatorSection from '../sections/ScopeEstimatorSection';
 import ContactSection from '../sections/ContactSection';
 import { useBlogPosts } from '../hooks/useBlog';
 import { useSiteSettings } from '../hooks/useSiteSettings';
@@ -170,6 +171,9 @@ export const HomePage: FC<HomePageProps> = ({ theme }) => {
         <div id="tech-stack">
           <TechStackSection theme={theme} />
         </div>
+      </FadeUp>
+      <FadeUp viewportAmount={0.1}>
+        <ScopeEstimatorSection theme={theme} />
       </FadeUp>
       <FadeUp viewportAmount={0.1}>
         <InteractiveCtaSection theme={theme} />

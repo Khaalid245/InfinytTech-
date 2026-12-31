@@ -1,12 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, MessageCircle, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  MessageCircle,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
 import { cn } from '../../utils/cn';
 import {
   buildWhatsAppUrl,
   WHATSAPP_QUICK_TOPICS,
 } from '../../utils/whatsappHelper';
+import {
+  CONCIERGE_QUICK_QUESTIONS,
+  getConciergeAiReply,
+  type ConciergeAiReply,
+} from '../../utils/conciergeAi';
 
 interface WhatsAppConciergeProps {
   theme?: 'dark' | 'light';
@@ -28,6 +39,10 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
 }) => {
   const { data: settings } = useSiteSettings();
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'whatsapp' | 'ai'>('whatsapp');
+  const [aiInput, setAiInput] = useState('');
+  const [lastQuestion, setLastQuestion] = useState<string | null>(null);
+  const [aiReply, setAiReply] = useState<ConciergeAiReply | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const isDark = theme === 'dark';
 
@@ -50,6 +65,22 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
   if (!defaultUrl) return null;
 
   const companyName = settings?.company_name || 'InfinytTech';
+
+  const handleAskAi = (questionText: string) => {
+    const trimmed = questionText.trim();
+    if (!trimmed) return;
+    setLastQuestion(trimmed);
+    setAiReply(getConciergeAiReply(trimmed));
+    setAiInput('');
+  };
+
+  const handoffWhatsAppUrl =
+    buildWhatsAppUrl(
+      activeWhatsApp,
+      lastQuestion
+        ? `Hi ${companyName}! I asked your site assistant: "${lastQuestion}" and would like to chat more.`
+        : undefined
+    ) || defaultUrl;
 
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
@@ -97,64 +128,203 @@ export const WhatsAppConcierge: React.FC<WhatsAppConciergeProps> = ({
             </button>
           </div>
 
-          {/* Card Body */}
-          <div className="p-4 space-y-3">
-            <div
+          {/* Tab Switcher */}
+          <div
+            className={cn(
+              'grid grid-cols-2 p-1.5 gap-1 border-b',
+              isDark
+                ? 'bg-[#0E1013] border-[#23262D]'
+                : 'bg-slate-100 border-slate-200'
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => setActiveTab('whatsapp')}
               className={cn(
-                'p-3 rounded-xl text-xs leading-relaxed border',
-                isDark
-                  ? 'bg-[#181B20] border-[#23262D] text-slate-300'
-                  : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                'flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                activeTab === 'whatsapp'
+                  ? 'bg-emerald-600 text-white'
+                  : isDark
+                  ? 'text-slate-400 hover:text-slate-200'
+                  : 'text-slate-600 hover:text-slate-900'
               )}
             >
-              Hi there! Have a project idea or need a quick answer? Pick a topic
-              below to chat directly with our team.
-            </div>
+              <MessageCircle className="w-3.5 h-3.5" />
+              WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('ai')}
+              className={cn(
+                'flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                activeTab === 'ai'
+                  ? isDark
+                    ? 'bg-amber-500 text-black'
+                    : 'bg-amber-500 text-black'
+                  : isDark
+                  ? 'text-slate-400 hover:text-slate-200'
+                  : 'text-slate-600 hover:text-slate-900'
+              )}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Ask AI
+            </button>
+          </div>
 
-            <div className="space-y-1.5">
-              {WHATSAPP_QUICK_TOPICS.map((topic, idx) => {
-                const topicUrl = buildWhatsAppUrl(
-                  activeWhatsApp,
-                  topic.message
-                );
-                if (!topicUrl) return null;
-                return (
-                  <motion.a
-                    key={topic.id}
-                    href={topicUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: prefersReducedMotion ? 0 : idx * 0.045, duration: 0.2 }}
-                    whileHover={prefersReducedMotion ? undefined : { x: 2 }}
+          {/* Card Body */}
+          {activeTab === 'whatsapp' ? (
+            <div className="p-4 space-y-3">
+              <div
+                className={cn(
+                  'p-3 rounded-xl text-xs leading-relaxed border',
+                  isDark
+                    ? 'bg-[#181B20] border-[#23262D] text-slate-300'
+                    : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                )}
+              >
+                Hi there! Have a project idea or need a quick answer? Pick a topic
+                below to chat directly with our team.
+              </div>
+
+              <div className="space-y-1.5">
+                {WHATSAPP_QUICK_TOPICS.map((topic, idx) => {
+                  const topicUrl = buildWhatsAppUrl(
+                    activeWhatsApp,
+                    topic.message
+                  );
+                  if (!topicUrl) return null;
+                  return (
+                    <motion.a
+                      key={topic.id}
+                      href={topicUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      initial={prefersReducedMotion ? false : { opacity: 0, x: 8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{
+                        delay: prefersReducedMotion ? 0 : idx * 0.045,
+                        duration: 0.2,
+                      }}
+                      whileHover={prefersReducedMotion ? undefined : { x: 2 }}
+                      className={cn(
+                        'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-colors',
+                        isDark
+                          ? 'bg-[#0B0D0F] border-[#23262D] text-slate-200 hover:border-emerald-500/60 hover:text-emerald-400'
+                          : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500 hover:text-emerald-700'
+                      )}
+                    >
+                      <span className="flex items-center gap-2">
+                        <MessageCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        {topic.label}
+                      </span>
+                      <ArrowUpRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                    </motion.a>
+                  );
+                })}
+              </div>
+
+              <a
+                href={defaultUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
+              >
+                <WhatsAppIcon className="w-4 h-4" />
+                Chat on WhatsApp
+              </a>
+            </div>
+          ) : (
+            <div className="p-4 space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {CONCIERGE_QUICK_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => handleAskAi(q)}
                     className={cn(
-                      'w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-colors',
+                      'text-[11px] font-medium px-2.5 py-1.5 rounded-lg border transition-colors text-left cursor-pointer',
                       isDark
-                        ? 'bg-[#0B0D0F] border-[#23262D] text-slate-200 hover:border-emerald-500/60 hover:text-emerald-400'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-emerald-500 hover:text-emerald-700'
+                        ? 'bg-[#0B0D0F] border-[#23262D] text-slate-300 hover:border-amber-500/60 hover:text-amber-400'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-500 hover:text-amber-700'
                     )}
                   >
-                    <span className="flex items-center gap-2">
-                      <MessageCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      {topic.label}
-                    </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                  </motion.a>
-                );
-              })}
-            </div>
+                    {q}
+                  </button>
+                ))}
+              </div>
 
-            <a
-              href={defaultUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors"
-            >
-              <WhatsAppIcon className="w-4 h-4" />
-              Chat on WhatsApp
-            </a>
-          </div>
+              {aiReply ? (
+                <motion.div
+                  key={lastQuestion}
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className={cn(
+                    'p-3 rounded-xl border space-y-2 text-xs',
+                    isDark
+                      ? 'bg-[#181B20] border-[#23262D] text-slate-200'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                  )}
+                >
+                  {lastQuestion && (
+                    <p className="text-[11px] font-semibold text-amber-500">
+                      You: {lastQuestion}
+                    </p>
+                  )}
+                  <p className="leading-relaxed">{aiReply.answer}</p>
+                  <a
+                    href={handoffWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-500 hover:text-emerald-400 pt-1"
+                  >
+                    Continue on WhatsApp
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                </motion.div>
+              ) : (
+                <div
+                  className={cn(
+                    'p-3 rounded-xl text-xs leading-relaxed border',
+                    isDark
+                      ? 'bg-[#181B20] border-[#23262D] text-slate-300'
+                      : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                  )}
+                >
+                  Tap a quick question above or type your own to get an instant
+                  answer about {companyName}.
+                </div>
+              )}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAskAi(aiInput);
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  placeholder="Ask a quick question..."
+                  className={cn(
+                    'flex-1 px-3 py-2 rounded-xl border text-xs outline-none transition-colors',
+                    isDark
+                      ? 'bg-[#0B0D0F] border-[#23262D] text-white placeholder:text-slate-500 focus:border-amber-500/60'
+                      : 'bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-amber-500'
+                  )}
+                />
+                <button
+                  type="submit"
+                  aria-label="Send question"
+                  className="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black transition-colors cursor-pointer shrink-0"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            </div>
+          )}
           </motion.div>
         )}
       </AnimatePresence>
